@@ -5,7 +5,8 @@
 
 ## ⚙️ Installation
 ✅ Recommended: Install via npx
-npx skills add bd-pradhans/smart-commit
+
+`npx skills add bd-pradhans/smart-commit`
 
 This will:
 
@@ -17,4 +18,4 @@ Download the zip file of the repo, extract and place the folder contents into `.
 
 ## Usage
 
-To use the skill, stage the files in git and run /smart-commit in claude
+To use the skill, stage the files in git and run /smart-commit in claude.
