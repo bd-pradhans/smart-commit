@@ -2,6 +2,7 @@
 
 🤖 AI-powered commit message generation using Claude. Automatically generate conventional commit messages based on your staged git changes.
 
+testing
 
 ## ⚙️ Installation
 ✅ Recommended: Install via npx
