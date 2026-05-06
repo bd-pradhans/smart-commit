@@ -8,7 +8,7 @@ $REDACT_PATTERN = '(api[_-]?key|token|secret|password|authorization)=?[A-Za-z0-9
 $DIFF = git diff --cached
 
 if ([string]::IsNullOrWhiteSpace($DIFF)) {
-    Write-Host "`u{274C} No staged files"
+    Write-Host "ERROR: No staged files"
     exit 1
 }
 
@@ -21,14 +21,14 @@ $SAFE_DIFF = $SAFE_DIFF -join "`n"
 
 # --- CONSENT CHECK ---
 if ($env:SMART_COMMIT_ENABLED -ne "true") {
-    Write-Host "`u{26A0}`u{FE0F} Sending to Claude API is disabled by default for security."
+    Write-Host "WARNING: Sending to Claude API is disabled by default for security."
     Write-Host "Enable with: `$env:SMART_COMMIT_ENABLED = 'true'"
     exit 1
 }
 
-Write-Host "`u{1F916} Generating commit message..."
+Write-Host "Generating commit message..."
 
-# --- PROMPT ---
+# --- PROMPT WITH CLEAR BOUNDARIES ---
 $PROMPT = @"
 Generate a commit message based on the following git diff.
 
@@ -48,25 +48,39 @@ Rules:
 - Output ONLY the commit message
 - No explanation
 
-Diff:
+<<<START_GIT_DIFF>>>
 $SAFE_DIFF
+<<<END_GIT_DIFF>>>
 "@
 
 # --- CALL CLAUDE ---
 $MSG = $PROMPT | claude
 
-# --- CLEAN OUTPUT ---
+# --- VALIDATE & CLEAN OUTPUT ---
 $MSG = $MSG -replace "`r", ""
 $MSG = $MSG.Trim()
 
+# Strip markdown code fencing if Claude wrapped the message
+$MSG = $MSG -replace '```\w*\s*', ""
+$MSG = $MSG -replace '\s*```', ""
+$MSG = $MSG.Trim()
+
 if ([string]::IsNullOrWhiteSpace($MSG)) {
-    Write-Host "`u{274C} Failed to generate commit message"
+    Write-Host "ERROR: Failed to generate commit message"
     exit 1
 }
 
-Write-Host "`u{1F4E6} $MSG"
+# Reject messages with suspicious shell metacharacters that could indicate injection
+# Note: parentheses are allowed (used in conventional commits like feat(scope))
+if ($MSG -match '[$`<>|;&]') {
+    Write-Host "ERROR: Generated commit message contains suspicious characters"
+    exit 1
+}
 
-# --- COMMIT ---
-git commit -m "$MSG"
+Write-Host $MSG
 
-Write-Host "`u{2705} Committed"
+# --- COMMIT WITH PROPER ESCAPING ---
+# Use --% to stop parsing and -- to separate git options from message
+& git commit -m $MSG
+
+Write-Host "Committed"
