@@ -3,7 +3,7 @@ name: smart-commit
 description: Commit staged files with a proper commit message.
 compatibility: Requires git and Claude CLI (installed and authenticated).
 metadata:
-  author: fagom
+  author: Subhashis Pradhan
   version: "1.0.2"
 ---
 
